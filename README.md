@@ -323,7 +323,10 @@ UI/UX was treated as a first-class part of this product, not an afterthought lay
 <!-- Add screenshot here: assets/screenshots/pos-operations.png -->
 
 ### Digital Menu Templates
-<!-- Add screenshot here: assets/screenshots/menu-templates.png -->
+
+![SnapExMenu — 10+ Responsive Menu Templates](assets/screenshots/menu-templates.png)
+
+*10+ responsive menu templates with dynamic branding and theming.*
 
 ### Inventory Management
 <!-- Add screenshot here: assets/screenshots/inventory.png -->
