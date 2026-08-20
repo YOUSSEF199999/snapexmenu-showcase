@@ -2,67 +2,104 @@
 
 ### Commercial Restaurant SaaS Platform
 
-A full-stack SaaS platform built to help restaurants manage digital menus, branches, staff, orders, inventory, analytics, subscriptions, and affiliate operations through a single unified ecosystem.
+A full-stack, multi-tenant restaurant operations platform combining:
+
+**Digital Menus • Multi-Branch Management • RBAC • POS • Inventory • Analytics • Affiliate Management**
 
 | | |
 |---|---|
 | **Status** | Commercial / Private Source |
 | **Started** | July 2025 |
-| **Development** | Actively ongoing |
-| **This repository** | Public engineering showcase (no production source code) |
+| **Development** | Actively evolving |
+| **Repository** | Public engineering showcase |
+| **Production source** | Private |
 
----
-
-## About This Repository
-
-**snapexmenu-showcase** is a portfolio repository documenting the architecture, engineering decisions, and technical scope of SnapExMenu — a commercial SaaS product I designed and built for the restaurant industry.
-
-SnapExMenu's production codebase is private, as it powers a live commercial platform. This repository exists to give engineers and recruiters an accurate, honest view of the system's design and complexity without exposing proprietary code. Everything below describes real, implemented work — not a roadmap pitch.
+This repository documents the architecture, engineering decisions, and technical scope of a real commercial SaaS product that I designed, built, deployed, secured, and continue to develop as a solo engineer. The production codebase is private; this showcase exists to make the engineering behind it inspectable.
 
 ---
 
 ## Table of Contents
 
-- [What SnapExMenu Is](#what-snapexmenu-is)
-- [System Overview](#system-overview)
+- [Project at a Glance](#project-at-a-glance)
+- [Platform Capabilities](#platform-capabilities)
+- [Product Story](#product-story)
 - [Core Subsystems](#core-subsystems)
+- [System Relationships](#system-relationships)
 - [Architecture](#architecture)
 - [Architecture Diagrams](#architecture-diagrams)
+- [Product Interface](#product-interface)
+- [UI / UX Engineering](#ui--ux-engineering)
 - [Security](#security)
 - [Deployment & Infrastructure](#deployment--infrastructure)
-- [API & Backend Engineering](#api--backend-engineering)
 - [Data Design](#data-design)
-- [UI / UX Engineering](#ui--ux-engineering)
-- [Performance Considerations](#performance-considerations)
-- [Tech Stack](#tech-stack)
+- [Engineering Challenges & Decisions](#engineering-challenges--decisions)
 - [Development Timeline](#development-timeline)
 - [Current Status](#current-status)
-- [Engineering Challenges & Decisions](#engineering-challenges--decisions)
-- [Conceptual System Structure](#conceptual-system-structure)
+- [Engineering Ownership](#engineering-ownership)
 - [What This Project Demonstrates](#what-this-project-demonstrates)
+- [Tech Stack](#tech-stack)
 - [Why the Source Code Is Private](#why-the-source-code-is-private)
 
 ---
 
-## What SnapExMenu Is
+## Project at a Glance
 
-SnapExMenu is a multi-tenant SaaS platform that gives restaurants a complete digital operations layer: branded digital menus, branch and staff management, point-of-sale and order handling, inventory tracking, business analytics, and an affiliate/referral system for growth. It was designed as a connected ecosystem rather than a single-purpose QR-menu tool — the menu, the operations, and the business layer all share the same data model and administrative backbone.
-
-I am the sole designer and developer of the platform: product architecture, backend systems, frontend interfaces, database design, deployment, and security hardening.
+| Area | Scope |
+|---|---|
+| Product | Multi-tenant Restaurant SaaS |
+| Architecture | Modular full-stack SaaS, separation of concerns |
+| Backend | Python / Django / Django REST Framework |
+| Frontend | React / Next.js / TypeScript |
+| Database | PostgreSQL |
+| Infrastructure | Docker / Docker Compose / Nginx / Linux VPS / Cloudflare |
+| Authorization | JWT + Scoped RBAC (branch / department / role / user) |
+| UI/UX | Figma-driven design, responsive interfaces |
+| Mobile | Android application in development |
+| Status | Actively evolving |
+| Source | Private (commercial product) |
 
 ---
 
-## System Overview
+## Platform Capabilities
 
-The platform is organized around a small number of interconnected systems that share a common permission model and data layer:
+- **Multi-Branch Management** — centralized administration across restaurant branches
+- **RBAC & Scoped Permissions** — branch, department, role, and user-level access control
+- **Digital Menu Platform** — 10+ customizable, responsive menu templates
+- **POS & Order Management** — table, order, and kitchen workflow handling
+- **Inventory & Ingredient Tracking** — automatic deduction, low-stock alerts
+- **Analytics & Reporting** — daily/weekly/monthly sales insight at multiple levels
+- **Affiliate & Referral Management** — marketer accounts, tracked conversions, commissions
+- **Multiple Administration Panels** — scoped interfaces per operational domain
+- **Security & Audit Logging** — authentication, authorization, and activity tracking
+- **Android Application** — currently in development
 
-1. **Multi-branch management** — the organizational backbone
-2. **RBAC / permission system** — access control across the whole platform
-3. **Digital menu system** — the customer-facing product
-4. **Restaurant operations / POS** — the operational core
-5. **Affiliate / marketing system** — the growth and business layer
+---
 
-Each subsystem is described in detail below.
+## Product Story
+
+SnapExMenu did not start as a finished platform — it evolved as a connected restaurant operating ecosystem, with each phase building on the data model and permission structure of the last:
+
+```
+Digital Menu
+     ↓
+Restaurant SaaS Foundation
+     ↓
+Multi-Branch Management
+     ↓
+Restaurant Operations (POS / Orders)
+     ↓
+Inventory Management
+     ↓
+Affiliate / Business Systems
+     ↓
+Production Deployment
+     ↓
+Multiple Administration Panels
+     ↓
+Android Application (in progress)
+```
+
+This progression matters architecturally: because branches, RBAC, and the core data model were established early, later systems — POS, inventory, affiliate management — were built as extensions of the same tenancy and permission model rather than as disconnected features bolted on afterward. The result is a platform where a single action (e.g. completing an order) can consistently ripple through inventory, analytics, and audit logs, because those systems were designed to share data from the start rather than being reconciled after the fact.
 
 ---
 
@@ -70,289 +107,364 @@ Each subsystem is described in detail below.
 
 ### 1. Multi-Branch Management
 
-A centralized administration layer supporting multiple restaurant branches under a single account, with data separation between branches and configurable access at every level.
+**What it does:** Provides centralized administration for multiple restaurant branches under one account, with data separation between branches and configurable access at every organizational level.
 
-- Centralized administration across branches
-- Branch-level data separation
-- User and role management
-- Custom, branch-level, and department-level permissions
-- User-level access control
-- Centralized system and subscription settings
-- Notification settings
-- Activity logs and audit tracking
+**Why it exists:** Restaurants with more than one location need a way to manage shared settings (branding, subscription, notifications) centrally while keeping branch-specific data — orders, inventory, staff — properly isolated.
 
-The system was architected so new branches, roles, users, and operational modules can be added without redesigning existing structures — an important constraint for a platform expected to grow across many independent restaurant accounts.
+**Engineering considerations:** Branch isolation had to be enforced at the data-access layer, not just the UI, so that a user scoped to one branch cannot query or infer data belonging to another. The system was built so new branches, roles, and modules can be added without restructuring existing tenants.
 
-### 2. RBAC / Permission System
+**Connections:** Every other subsystem — menus, orders, inventory, analytics, affiliate tracking — is scoped through the branch hierarchy established here.
 
-A flexible Role-Based Access Control system supporting permission scoping at multiple levels: **branch, department, role, and individual user**. This lets an account owner grant broad access to a manager while restricting a cashier to order entry, or give a branch-specific role no visibility into other branches at all.
+### 2. RBAC / Authorization
 
-The RBAC layer is paired with activity and audit tracking, so permission-sensitive actions across the platform can be reviewed after the fact — an important requirement for multi-user, multi-branch commercial deployments.
+**What it does:** A scoped Role-Based Access Control system supporting permissions at the **branch, department, role, and individual user** level.
+
+**Why it exists:** A multi-branch restaurant business has genuinely different access needs per person — an owner needs cross-branch visibility, a branch manager needs full access to one branch, and a cashier needs access to order entry only. A flat permission model can't represent this cleanly.
+
+**Engineering considerations:** Permission checks needed to be resolvable consistently across every panel and API endpoint without duplicating authorization logic per module, which shaped the decision to centralize scope resolution rather than hand-roll checks per feature.
+
+**Connections:** RBAC is the authorization backbone for every administration panel, every operational action, and the affiliate system's marketer-scoped permissions.
 
 ### 3. Digital Menu System
 
-A library of **10+ responsive digital menu templates**, each customizable without developer involvement.
+**What it does:** A library of **10+ responsive digital menu templates** with dynamic theming — custom colors, typography, branding, and layout — configurable entirely through the administration panel.
 
-- Dynamic theming: custom colors, typography, and branding per restaurant
-- Layout customization and multi-brand support
-- Responsive, mobile-first design
-- SEO and performance-oriented markup
-- Template selection and configuration managed entirely through the administration panel
+**Why it exists:** Restaurants need a distinct visual identity without requiring developer involvement for every branding change or seasonal update.
 
-The goal was to let restaurant owners maintain a distinct visual identity across templates while keeping the underlying menu engine unified.
+**Engineering considerations:** Templates share a common menu-rendering engine while allowing independent visual customization per restaurant, which required separating menu *content* (items, categories, pricing) from menu *presentation* (theme, layout, branding) at the data level.
+
+**Connections:** Menu items feed directly into the POS/order system, so a change to pricing or availability in the menu system is immediately reflected in order-taking.
 
 ### 4. Restaurant Operations / POS
 
-An integrated operational system connecting point-of-sale activity to the rest of the platform rather than treating each function as an isolated CRUD module:
+**What it does:** An integrated operational system covering point-of-sale, table management, order handling, kitchen order flow, invoice generation, and multiple payment methods.
 
-- POS functionality with table and order management
-- Kitchen order flow
-- Invoice generation and multiple payment methods
-- Ingredient-level inventory tracking with automatic deduction on order fulfillment
-- Low-stock alerts and reorder threshold management
-- Sales analytics (daily, weekly, monthly) at branch, user, and product level
-- Activity logging across the operational flow
+**Why it exists:** Order-taking, kitchen fulfillment, and payment needed to function as one coherent workflow rather than separate tools, since inconsistencies between them directly affect a restaurant's ability to operate.
 
-**The core operational relationship:**
+**Engineering considerations:** The system was designed around the operational chain described below, so that an order's downstream effects — inventory deduction, reporting, audit trail — happen consistently rather than being manually reconciled.
+
+**Connections:** Directly drives inventory deduction and analytics; every order and payment is captured in the audit log.
+
+### 5. Inventory Management
+
+**What it does:** Ingredient-level inventory tracking with automatic deduction as orders are fulfilled, low-stock alerts, and reorder threshold management.
+
+**Why it exists:** Menu items are made of ingredients, not tracked as standalone stock units — deducting inventory at the ingredient level (rather than per dish) gives restaurants an accurate picture of what's actually running low.
+
+**Engineering considerations:** Automatic deduction required a reliable mapping between menu items and their constituent ingredients, and a way to keep that mapping in sync as menus change without breaking historical order data.
+
+**Connections:** Consumes data from the order system, feeds stock-level data into analytics, and triggers alerts independent of the reporting cycle.
+
+### 6. Affiliate / Marketing System
+
+**What it does:** A referral and commission system for marketer accounts — unique referral links, conversion tracking, subscription attribution, and automatic commission calculation (percentage-based or fixed-value), followed by a review and approval workflow before payout.
+
+**Why it exists:** Growth for a SaaS product benefits from a structured referral channel, but commission payouts need to be auditable and controlled rather than automatic and unreviewed.
+
+**Engineering considerations:** The system had to attribute a subscription back to a specific referral reliably, calculate commission against the correct plan, and route the result through an approval step — meaning commission calculation and commission *payout* are deliberately separated in the workflow.
+
+**Connections:** Reads subscription data to calculate commissions, and writes to the same financial activity/audit log used elsewhere in the platform.
+
+### 7. Administration Panels
+
+**What it does:** Multiple administration interfaces, each scoped to a distinct operational domain (branch/staff administration, menu and branding management, operations/POS, affiliate management), sharing one authentication and RBAC foundation.
+
+**Why it exists:** Different operational roles need different tools — a branch manager's daily interface should not resemble an affiliate manager's dashboard, even though both sit on the same platform.
+
+**Engineering considerations:** Splitting the platform into scoped panels while keeping a single source of truth for auth, permissions, and core settings required a consistent shared foundation beneath domain-specific UIs.
+
+**Connections:** All panels authenticate and authorize through the same RBAC layer, and all log activity to the same audit system.
+
+### 8. Analytics & Reporting
+
+**What it does:** Sales analytics (daily, weekly, monthly) broken down at branch, user, and product level, built on top of order and inventory data.
+
+**Why it exists:** Restaurant owners and managers need visibility into performance without manually cross-referencing order, payment, and stock records.
+
+**Engineering considerations:** Because analytics is derived from the same operational data used for inventory deduction and audit logging, the reporting stays consistent with what actually happened operationally, rather than being maintained as a separate, potentially divergent dataset.
+
+**Connections:** Consumes data from orders, payments, and inventory; scoped by the same branch/RBAC boundaries as everything else.
+
+---
+
+## System Relationships
+
+**Operational hierarchy:**
 
 ```
-Order → Payment → Inventory → Reporting → Audit
+Restaurant
+    ↓
+Branches
+    ↓
+Users / Roles / Permissions
+    ↓
+Menus / Orders / POS
+    ↓
+Inventory
+    ↓
+Analytics
+    ↓
+Audit Logs
 ```
 
-An order triggers a payment record, which triggers ingredient-level inventory deduction based on the items sold. Inventory changes feed into reporting (stock levels, low-stock alerts, sales trends), and every step — order creation, payment, inventory adjustment — is captured in the audit trail. This makes the operational data self-consistent: a manager reviewing today's sales report and a manager reviewing current stock levels are both looking at outputs of the same underlying transaction chain, not separately maintained numbers.
+**Business / affiliate flow:**
 
-### 5. Affiliate / Marketing System
+```
+Marketer
+    ↓
+Referral
+    ↓
+Subscription
+    ↓
+Commission
+    ↓
+Review / Approval
+```
 
-A referral and commission system built as a genuine business subsystem, not a bolt-on feature:
-
-- Marketer accounts with custom, scoped permissions
-- Unique referral links per marketer
-- Conversion and subscription attribution tracking
-- Automatic commission calculation, supporting both percentage-based and fixed-value commission plans
-- Marketer dashboards showing earnings, subscription, and conversion statistics
-- Financial activity logs
-- A commission review and approval workflow before payout
-
-This system connects marketing activity to real subscription outcomes: a referral link is tracked through to a paid subscription, a commission is calculated against the applicable plan, and that commission enters a review/approval workflow before being confirmed — giving the business a controlled, auditable path from referral to payout rather than an unmonitored auto-payout mechanism.
-
-### 6. Administration Panels
-
-The platform is composed of multiple administration interfaces, each scoped to a distinct operational responsibility (branch/staff administration, menu and branding management, operations/POS, affiliate management). The panels share the same authentication and RBAC foundation but present focused workflows for their domain.
-
-This separation was a deliberate architectural choice:
-
-- **Separation of responsibilities** — each panel exposes only what its workflow needs
-- **Role-based access** — panel visibility and actions are governed by the same RBAC layer
-- **Centralized configuration** — core settings remain consistent across panels
-- **Auditability** — actions across panels are logged consistently
-- **Scalability** — new panels can be added as new operational needs arise
+These two flows intersect at the RBAC and audit layers: both operational and business actions are scoped by the same permission system and recorded in the same activity log, which is what allows the platform to be administered as one coherent product rather than a set of loosely related tools.
 
 ---
 
 ## Architecture
 
-### Design Principles
+### Application Architecture
 
-- Separation of concerns between presentation, business logic, and data layers
-- Clean, modular structure favoring maintainability over premature optimization
-- Reusable components across administration panels and menu templates
-- Security-oriented design decisions at the authentication, authorization, and configuration layers
-- A multi-tenant data model that isolates branch/account data while sharing a common codebase
+SnapExMenu follows a modular architecture inspired by separation-of-concerns principles: presentation, business logic, and data access are kept distinct across the platform's modules. Components — UI elements, permission checks, data models — are built to be reused across administration panels and menu templates rather than duplicated per feature.
 
-### Backend
+### Backend Architecture
 
-Built with **Python** and **Django**, using **Django REST Framework** for API design, **PostgreSQL** as the primary data store, **JWT** for authentication, and a custom RBAC layer for authorization. The data model is multi-tenant, with branch- and account-level isolation built into the schema and query layer rather than handled ad hoc per view.
+Built with **Python** and **Django**, using **Django REST Framework** to expose the platform's functionality as RESTful APIs. **JWT** handles authentication, with a custom RBAC layer enforcing authorization at the branch, department, role, and user scope. The backend is structured around business modules (branches, menus, orders, inventory, affiliate) that share a common authentication and permission core.
 
-### Frontend
+### Frontend Architecture
 
-Built with **React** and **Next.js**, using **TypeScript** and **JavaScript**, styled with **Tailwind CSS**. Interfaces are responsive by default across administration panels and customer-facing menus.
+Built with **React** and **Next.js**, using **TypeScript** and **JavaScript**, styled with **Tailwind CSS**. Administration panels and customer-facing menu interfaces are built as distinct experiences — data-dense and workflow-oriented for administration, visual and brand-driven for menus — while sharing a common design system.
 
-### Infrastructure
+### Data Architecture
 
-Deployed on a **VPS** using **Docker** and **Docker Compose** for containerized services, **Nginx** as a reverse proxy, and **Cloudflare** for CDN/DNS and edge protection. Configuration is environment-based, separating development from production settings.
+A multi-tenant relational data model in **PostgreSQL**, with branch- and account-level isolation enforced in the schema and query layer rather than handled ad hoc per view. Entities are structured to support the operational and business flows described above without duplicating data across modules.
 
-> This section intentionally lists only technologies actually used in the project. No microservices, container orchestration platforms, managed cloud provider services, message queues, or real-time protocols are claimed, as none are part of the current implementation.
+### Infrastructure Architecture
+
+Deployed on a **Linux VPS**, containerized with **Docker** and **Docker Compose**, behind **Nginx** as a reverse proxy, with **Cloudflare** providing DNS, CDN, and edge-level protection. Configuration is environment-based, keeping development and production settings separate.
+
+### Authorization Architecture
+
+Authorization is centralized rather than implemented per feature: a request is authenticated via JWT, then resolved against the RBAC layer at the appropriate scope (branch, department, role, or user) before an operation is permitted. This keeps permission logic consistent across administration panels, operational modules, and the affiliate system.
+
+> **Scope note:** The architecture intentionally does not include microservices, container orchestration platforms (e.g. Kubernetes), managed cloud provider services, message queues, WebSockets, or CI/CD platforms. These are not part of the current implementation and are not claimed here.
 
 ---
 
 ## Architecture Diagrams
 
-### High-Level System Flow
+### High-Level Architecture
 
 ```mermaid
 flowchart TD
-    A[Customer / Restaurant Staff] --> B[Frontend - React / Next.js]
-    B --> C[Application / API Layer - Django REST Framework]
+    A[Client] --> B[Frontend - React / Next.js]
+    B --> C[Django / DRF - API Layer]
     C --> D[Business Modules]
-    D --> E[(PostgreSQL Database)]
-    C --> F[Infrastructure - Docker / Nginx / Cloudflare]
+    D --> E[(PostgreSQL)]
 ```
 
-### Module Relationships
+### Authorization Flow
+
+```mermaid
+flowchart TD
+    A[User] --> B[Authentication - JWT]
+    B --> C[RBAC]
+    C --> D[Scope Resolution - Branch / Department / Role / User]
+    D --> E{Allowed?}
+    E -->|Yes| F[Operation Executed]
+    E -->|No| G[Access Denied]
+```
+
+### Operational Flow
 
 ```mermaid
 flowchart LR
-    Auth[Authentication - JWT] --> RBAC[RBAC / Permissions]
-    RBAC --> Branches[Multi-Branch Management]
-    Branches --> Menus[Digital Menu System]
-    Branches --> Orders[Orders / POS]
-    Orders --> Inventory[Inventory Management]
-    Orders --> Analytics[Sales Analytics]
-    Inventory --> Analytics
-    RBAC --> Affiliate[Affiliate / Marketing System]
-    Affiliate --> Subscriptions[Subscriptions]
-    Subscriptions --> Affiliate
-    RBAC --> Audit[Activity / Audit Logs]
-    Orders --> Audit
-    Inventory --> Audit
-    Affiliate --> Audit
+    A[Order] --> B[Payment]
+    B --> C[Inventory Update]
+    C --> D[Analytics]
+    D --> E[Audit Log]
 ```
 
-### Deployment Flow
+### Affiliate Flow
+
+```mermaid
+flowchart LR
+    A[Referral] --> B[Conversion]
+    B --> C[Subscription]
+    C --> D[Commission]
+    D --> E[Review / Approval]
+```
+
+### Deployment Architecture
 
 ```mermaid
 flowchart TD
-    Client[Client Browser / Device] --> CF[Cloudflare - CDN / DNS]
-    CF --> Nginx[Nginx - Reverse Proxy]
-    Nginx --> App[Application Containers - Django / Next.js]
-    App --> DB[(PostgreSQL - Persistent Data)]
+    A[Client] --> B[Cloudflare - DNS / CDN]
+    B --> C[Nginx - Reverse Proxy]
+    C --> D[Docker Containers]
+    D --> E[Application - Django / Next.js]
+    E --> F[(PostgreSQL)]
 ```
 
 ---
 
-## Security
+## Product Interface
 
-The platform has been deployed to a VPS with production-oriented security practices rather than default configuration:
+UI/UX was treated as a first-class part of this product, not an afterthought layered on top of the backend. The sections below are structured to hold real product screenshots as they become available.
 
-- Production hardening of the server and application configuration
-- Environment variable separation between development and production secrets
-- Authentication controls via JWT
-- Authorization enforced through the RBAC layer at multiple scopes
-- Access control aligned with branch, department, and role boundaries
-- Audit logging of sensitive and permission-relevant actions
-- Protection of sensitive configuration and credentials outside of source control
-- Ongoing security review to identify and address vulnerabilities as the system evolves
-- Deliberate reduction of attack surface at the infrastructure and application layers
+### Administration
+<!-- Add screenshot here: assets/screenshots/admin-dashboard.png -->
 
-This reflects realistic, ongoing security engineering for a production system — not a claim of exhaustive or certified security. No penetration testing certification or formal audit is claimed, and no system is described as fully secure.
+### Restaurant Operations / POS
+<!-- Add screenshot here: assets/screenshots/pos-operations.png -->
 
----
+### Digital Menu Templates
+<!-- Add screenshot here: assets/screenshots/menu-templates.png -->
 
-## Deployment & Infrastructure
+### Inventory Management
+<!-- Add screenshot here: assets/screenshots/inventory.png -->
 
-SnapExMenu runs on a **VPS**, containerized with **Docker** and **Docker Compose**, behind **Nginx** as a reverse proxy, with **Cloudflare** handling DNS, CDN, and edge-level protection.
+### Affiliate Management
+<!-- Add screenshot here: assets/screenshots/affiliate-dashboard.png -->
 
-```
-Client
-  ↓
-Cloudflare (DNS / CDN / Edge Protection)
-  ↓
-Nginx (Reverse Proxy)
-  ↓
-Application Containers (Django + Next.js)
-  ↓
-PostgreSQL (Persistent Data)
-```
+### Multi-Branch Management
+<!-- Add screenshot here: assets/screenshots/branch-management.png -->
 
-Deployment work included environment-based configuration management, static/media file handling, and server hardening as part of moving the system from development to a production-facing environment.
-
----
-
-## API & Backend Engineering
-
-The backend is built as a set of RESTful services using Django REST Framework, covering:
-
-- REST API design across the platform's business modules
-- JWT-based authentication and RBAC-based authorization
-- Data modeling for a multi-tenant, branch-isolated system
-- Business logic connecting orders, payments, inventory, and reporting
-- Input validation and structured error handling
-- Relational data modeling across a large number of interconnected entities
-- Activity logging integrated into the request/response lifecycle
-- Coordination between independently developed modules (menus, operations, affiliate system) sharing a common auth/RBAC core
-
----
-
-## Data Design
-
-The data model connects a broad set of business entities that support the platform's operational workflows:
-
-`Restaurants` · `Branches` · `Users` · `Roles` · `Permissions` · `Menus` · `Menu Items` · `Orders` · `Tables` · `Inventory` · `Ingredients` · `Marketers` · `Referrals` · `Subscriptions` · `Commissions` · `Activity Logs`
-
-At a conceptual level:
-
-- **Restaurants → Branches → Users/Roles** establishes the multi-tenant hierarchy and where permissions are scoped.
-- **Menus → Menu Items** are branch-scoped and drive the customer-facing experience.
-- **Orders → Tables → Inventory/Ingredients** capture the operational transaction chain described in the POS section.
-- **Marketers → Referrals → Subscriptions → Commissions** capture the business/growth layer, attributing subscription revenue back to referral activity.
-- **Activity Logs** attach across nearly all of the above, since most entities in the system are subject to audit tracking.
-
-No public schema diagram is included, as the underlying database schema is part of the private codebase.
+> Screenshots are intentionally omitted from this showcase for now rather than fabricated. This section is structured so real product visuals can be added under `assets/screenshots/` without restructuring the README.
 
 ---
 
 ## UI / UX Engineering
 
-UI/UX was a substantial part of this project, not an afterthought layered on top of the backend.
+UI/UX design was a substantial, hands-on part of this project, including time spent in **Figma** during the design process.
 
-- End-to-end UI/UX design work, including time spent in **Figma** during the design process
-- Information architecture across administration panels and customer-facing menus
-- Consistent, reusable interface patterns across dashboards
-- Responsive design across desktop and mobile, with mobile-first considerations for customer-facing menus
-- Dashboard usability for staff performing day-to-day operational tasks (orders, inventory, reporting)
-- Distinct design considerations for administrative workflows (data-dense, task-oriented) versus customer-facing menus (brand-driven, visual)
+- **Information architecture** — structuring navigation and workflows across administration panels and customer-facing menus
+- **Dashboard design** — data-dense, task-oriented layouts for staff performing daily operational work (orders, inventory, reporting)
+- **Responsive design** — consistent behavior across desktop and mobile
+- **Mobile-first customer menus** — the customer-facing menu experience was designed mobile-first, reflecting how customers actually access digital menus
+- **Reusable UI patterns** — shared components across panels to keep the interface consistent as new panels and features were added
+- **Visual consistency** — a coherent design language across otherwise very different interfaces (operational dashboards vs. brand-driven customer menus)
+- **Multiple menu template designs** — 10+ distinct visual templates, each supporting independent branding customization
 
 No public Figma file is linked here, as design files are part of the private project assets.
 
 ---
 
-## Performance Considerations
+## Security
 
-Performance work has focused on practical, production-relevant areas rather than isolated benchmarking:
+Security has been treated as an ongoing engineering responsibility rather than a one-time setup step.
 
-- Efficient database access patterns for a multi-tenant, relationally connected schema
-- Responsive frontend interfaces across administration panels and menus
-- Optimized static asset delivery via Nginx and Cloudflare
-- Production server configuration for static/media file handling
-- SEO-oriented considerations for customer-facing menu pages
+- **JWT authentication** for verifying identity across the platform
+- **RBAC authorization** enforced at branch, department, role, and user scope
+- **Branch-level access boundaries**, preventing cross-branch data exposure
+- **Department- and user-level permissions** for fine-grained control within a branch
+- **Environment-based secrets management**, separating development and production configuration
+- **Production configuration hardening** as part of the VPS deployment process
+- **Audit logging** of sensitive and permission-relevant actions across the platform
+- **Reduced attack surface** through deliberate configuration choices at the infrastructure and application layers
+- **Ongoing security review** to identify and address vulnerabilities as the system evolves
 
-No specific benchmark numbers, uptime percentages, or load test results are published, as no formal measurements are available to report accurately.
+This reflects realistic, ongoing security engineering for a live production system. No security certification, formal compliance status, penetration testing engagement, or claim of zero vulnerabilities is made — this is continuous hardening work, not a completed guarantee.
 
 ---
 
-## Tech Stack
+## Deployment & Infrastructure
 
-### Backend
-![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
-![Django](https://img.shields.io/badge/Django-092E20?style=flat&logo=django&logoColor=white)
-![DRF](https://img.shields.io/badge/Django%20REST%20Framework-A30000?style=flat)
-![JWT](https://img.shields.io/badge/JWT-000000?style=flat&logo=jsonwebtokens&logoColor=white)
+SnapExMenu is deployed on a **Linux VPS**, containerized with **Docker** and **Docker Compose**, behind **Nginx** as a reverse proxy, with **Cloudflare** in front for DNS, CDN, and edge-level protection.
 
-### Frontend
-![React](https://img.shields.io/badge/React-61DAFB?style=flat&logo=react&logoColor=black)
-![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat&logo=next.js&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
-![Tailwind](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat&logo=tailwindcss&logoColor=white)
+```
+Cloudflare (DNS / CDN)
+        ↓
+Nginx (Reverse Proxy)
+        ↓
+Docker / Docker Compose
+        ↓
+Django / Next.js (Application)
+        ↓
+PostgreSQL
+```
 
-### Database
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white)
+Deployment work included environment-based configuration management, static and media file handling, and server hardening as part of moving the system from development into a production-facing environment — this was a real deployment to a real server, not a theoretical infrastructure design.
 
-### Infrastructure
-![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white)
-![Nginx](https://img.shields.io/badge/Nginx-009639?style=flat&logo=nginx&logoColor=white)
-![Cloudflare](https://img.shields.io/badge/Cloudflare-F38020?style=flat&logo=cloudflare&logoColor=white)
+---
 
-### Security
-Role-Based Access Control · JWT Authentication · Environment-Based Configuration · Audit Logging
+## Data Design
 
-### Design
-Figma · Responsive / Mobile-First UI Design
+The data model connects a broad set of business entities supporting the platform's operational and business workflows:
+
+`Restaurants` · `Branches` · `Users` · `Roles` · `Permissions` · `Menus` · `Menu Items` · `Orders` · `Tables` · `Inventory` · `Ingredients` · `Marketers` · `Referrals` · `Subscriptions` · `Commissions` · `Activity Logs`
+
+**Conceptual relationships:**
+
+- **Restaurants → Branches → Users/Roles** establishes the multi-tenant hierarchy and where permissions are scoped.
+- **Menus → Menu Items** are branch-scoped and drive the customer-facing experience and order-taking.
+- **Orders → Tables → Inventory/Ingredients** form the operational transaction chain described earlier.
+- **Marketers → Referrals → Subscriptions → Commissions** form the business/growth layer, attributing subscription revenue back to referral activity.
+- **Activity Logs** attach across nearly all entities above, since most operations in the system are subject to audit tracking.
+
+No schema diagram or database export is included, as the underlying schema is part of the private codebase.
+
+---
+
+## Engineering Challenges & Decisions
+
+**Challenge:** Isolating data across multiple restaurant branches sharing one platform.
+**Engineering Decision:** Enforce branch isolation at the data-access layer, not just the UI, with branch scope built into the query layer.
+**Result / Benefit:** Users and roles scoped to one branch cannot access or infer another branch's data, even as new branches are added.
+
+**Challenge:** Supporting genuinely different access needs across owners, managers, and staff.
+**Engineering Decision:** A fine-grained RBAC system with permission scoping at branch, department, role, and user level, resolved through a centralized authorization layer.
+**Result / Benefit:** Permission logic stays consistent across every panel and API endpoint instead of being reimplemented per feature.
+
+**Challenge:** Letting restaurants maintain a distinct visual identity without developer involvement.
+**Engineering Decision:** Separate menu content from menu presentation, supporting 10+ templates with independent theming, typography, and branding.
+**Result / Benefit:** Visual customization happens entirely through the administration panel.
+
+**Challenge:** Keeping orders, inventory, and reporting consistent with each other.
+**Engineering Decision:** Build an integrated operational chain — order → payment → inventory deduction → analytics → audit — instead of isolated CRUD modules.
+**Result / Benefit:** Reports and stock levels reflect what actually happened operationally, rather than being reconciled separately after the fact.
+
+**Challenge:** Serving different operational roles (branch admin, POS operator, affiliate manager) without one monolithic interface.
+**Engineering Decision:** Multiple scoped administration panels sharing one authentication and RBAC foundation.
+**Result / Benefit:** Each role gets a focused interface while permissions and audit logging remain centrally consistent.
+
+**Challenge:** Moving from development to a reliable production environment.
+**Engineering Decision:** Containerized deployment with Docker/Docker Compose, Nginx as a reverse proxy, and environment-based configuration separation.
+**Result / Benefit:** A real, working production deployment on a VPS, rather than a local-only project.
+
+**Challenge:** Reducing security risk in a live, customer-facing system.
+**Engineering Decision:** Ongoing production hardening, secrets separation, and audit logging, treated as continuous work rather than a one-time setup.
+**Result / Benefit:** A security posture that improves over time as the platform evolves, rather than a static configuration set once at launch.
 
 ---
 
 ## Development Timeline
 
-Project started **21 July 2025**. Development has progressed through the following conceptual phases; exact per-phase dates are not tracked publicly, only the project start date is confirmed.
+Project started **21 July 2025** — this is the only confirmed date. The phases below describe the platform's conceptual evolution; exact per-phase dates are not tracked publicly.
+
+```
+July 2025
+    ↓
+Product Foundation
+    ↓
+Administration (Multi-Branch, RBAC, Activity Tracking)
+    ↓
+Digital Menu Ecosystem (10+ Templates, Theming)
+    ↓
+Restaurant Operations (POS, Orders, Kitchen Workflow)
+    ↓
+Business Systems (Affiliate, Subscriptions, Commissions)
+    ↓
+Production Deployment (VPS, Docker, Nginx, Cloudflare)
+    ↓
+Multiple Administration Panels
+    ↓
+Current: Android Application Development
+```
 
 | Phase | Focus |
 |---|---|
@@ -368,84 +480,114 @@ Project started **21 July 2025**. Development has progressed through the followi
 
 ## Current Status
 
-**Implemented and in production use:**
+### Implemented
 
-- Core SaaS platform and multi-tenant foundation
+- Core multi-tenant SaaS platform
 - Multi-branch administration
-- RBAC / permission system
-- Digital menu system with 10+ templates
-- POS, order management, and inventory tracking
-- Sales analytics and reporting
-- Affiliate / referral system
-- Production deployment on VPS with Docker, Nginx, and Cloudflare
-- Security hardening for production use
+- RBAC / permission system (branch, department, role, user)
+- Digital menu system with 10+ templates and dynamic theming
+- POS, table management, order handling, and kitchen workflow
+- Ingredient-level inventory tracking with automatic deduction
+- Sales analytics and reporting (branch, user, product level)
+- Affiliate / referral system with commission workflows
+- Multiple administration panels
+- Activity logs and audit tracking
 
-**Currently evolving:**
+### Production / Deployment
 
-- Continued platform improvements across existing administration panels
+- Deployed to a Linux VPS
+- Containerized with Docker and Docker Compose
+- Nginx reverse proxy configuration
+- Cloudflare DNS/CDN in front of the deployment
+- Production-oriented security hardening
+
+### Currently Evolving
+
+- Continued improvements across existing administration panels
 - Additional administrative capabilities
-- Android application development
+- **Android application** — in active development
 
 ---
 
-## Engineering Challenges & Decisions
+## Engineering Ownership
 
-**Challenge:** Supporting multiple branches with different access levels for different staff roles.
-**Approach:** A fine-grained RBAC system with scoped access control at the branch, department, role, and user level, rather than a single flat permission set.
+The platform was designed and developed by me, across every layer of the product:
 
-**Challenge:** Supporting distinct visual identities for different restaurants on a shared platform.
-**Approach:** A dynamic theme and template architecture — 10+ templates with configurable colors, typography, and branding — so visual customization doesn't require per-restaurant custom code.
-
-**Challenge:** Connecting restaurant operations so data stays consistent across orders, inventory, and reporting.
-**Approach:** An integrated operational workflow where orders drive inventory deduction, and both feed the same reporting/audit layer, rather than maintaining separate, disconnected records for each.
-
-**Challenge:** Maintaining reliability in a production, customer-facing environment.
-**Approach:** Containerized deployment (Docker/Docker Compose), a reverse proxy (Nginx), environment-based configuration separation, and ongoing security hardening.
-
----
-
-## Conceptual System Structure
-
-> This is a conceptual representation of the platform's major systems — **not** the actual private source tree.
-
-```
-snapexmenu/
-├── Web Applications
-├── Administration
-├── Authentication & Authorization
-├── Restaurant Operations
-├── Digital Menus
-├── Inventory
-├── Analytics
-├── Affiliate System
-├── APIs
-├── Infrastructure
-└── Security & Auditing
-```
+- Product and system architecture
+- Backend engineering (Django / DRF)
+- API design and development
+- Database design and data modeling
+- Frontend engineering (React / Next.js / TypeScript)
+- UI/UX design, including Figma work
+- Authentication and authorization (JWT + RBAC)
+- Infrastructure setup and Docker-based deployment
+- VPS configuration and server hardening
+- Production troubleshooting
+- Ongoing feature development and platform maintenance
 
 ---
 
 ## What This Project Demonstrates
 
-- Full-stack product development, from data model to deployed infrastructure
-- Multi-tenant SaaS architecture with branch-level data isolation
+- Full-stack engineering across backend, frontend, and infrastructure
+- Multi-tenant SaaS architecture with real data isolation
 - Design and implementation of a scoped RBAC system
-- Business logic spanning operational (POS/inventory) and commercial (affiliate/commissions) domains
-- REST API design and backend data modeling
-- Frontend engineering with React/Next.js and responsive, reusable UI patterns
-- UI/UX design work, including use of Figma in the design process
-- Production deployment using Docker, Nginx, and Cloudflare
-- Security-conscious configuration and ongoing hardening of a live system
-- System modularity that allows new administration panels and features to be added over time
-- Product thinking — building an interconnected ecosystem rather than a set of disconnected features
+- Relational data modeling for a system with many interconnected entities
+- Business workflow engineering spanning operations (POS/inventory) and commercial logic (affiliate/commissions)
+- REST API design and backend business logic
+- UI/UX design, including structured use of Figma
+- Real production deployment: Docker, Nginx, Cloudflare, VPS
+- Security-conscious engineering as an ongoing practice, not an afterthought
+- Product thinking — an interconnected ecosystem, not a set of disconnected features
+- Long-term system evolution — a project actively maintained and extended over time, including a new mobile client currently in development
+
+---
+
+## Tech Stack
+
+### Backend
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
+![Django](https://img.shields.io/badge/Django-092E20?style=flat&logo=django&logoColor=white)
+![DRF](https://img.shields.io/badge/Django%20REST%20Framework-A30000?style=flat)
+![JWT](https://img.shields.io/badge/JWT-000000?style=flat&logo=jsonwebtokens&logoColor=white)
+
+### Frontend
+![React](https://img.shields.io/badge/React-61DAFB?style=flat&logo=react&logoColor=black)
+![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat&logo=next.js&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat&logo=tailwindcss&logoColor=white)
+
+### Database
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white)
+
+### Infrastructure
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white)
+![Nginx](https://img.shields.io/badge/Nginx-009639?style=flat&logo=nginx&logoColor=white)
+![Cloudflare](https://img.shields.io/badge/Cloudflare-F38020?style=flat&logo=cloudflare&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux_VPS-FCC624?style=flat&logo=linux&logoColor=black)
+
+### Security
+Role-Based Access Control (RBAC) · JWT Authentication · Audit Logging · Environment-Based Configuration
+
+### Design
+Figma · Responsive / Mobile-First UI Design
 
 ---
 
 ## Why the Source Code Is Private
 
-SnapExMenu is a commercial, revenue-generating product, and its source code is intellectual property tied to an active business. Keeping it private is a standard and necessary decision for a commercial SaaS platform, not a lack of confidence in the work.
+SnapExMenu is a commercial, revenue-generating product, and its source code is intellectual property tied to an active business. Keeping it private is a standard decision for a commercial SaaS platform, not a lack of confidence in the underlying work.
 
-This repository exists instead to document the engineering behind the product: the architecture, the subsystems, the technology choices, and the decisions made while building it — so the work is inspectable and evaluable without exposing the codebase that powers a live commercial service.
+This repository intentionally exposes:
+
+- Architecture and system design
+- Engineering decisions and trade-offs
+- Technical scope and subsystem relationships
+- Deployment approach
+- Security principles and practices
+
+without exposing proprietary implementation details or the production codebase.
 
 ---
 
